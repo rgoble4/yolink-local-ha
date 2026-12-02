@@ -31,6 +31,7 @@ PLATFORMS: list[str] = [
     "siren",
     "valve",
     "button",
+    "event",
 ]
 
 # Garage door controllers only pulse their relay. They get a toggle button;
@@ -38,3 +39,14 @@ PLATFORMS: list[str] = [
 # Assistant (for example a template cover). Finger (YS4908) is not enabled:
 # no captures confirm its behavior yet.
 GARAGE_DOOR_DEVICE_TYPES = frozenset({"GarageDoor"})
+
+# SmartRemoter key fobs report each press as a SmartRemoter.StatusChange MQTT
+# event. getState carries the last press as well, so only that event fires.
+SMART_REMOTER_DEVICE_TYPES = frozenset({"SmartRemoter"})
+SMART_REMOTER_PRESS_EVENT = "SmartRemoter.StatusChange"
+# Buttons per captured model. YS3614 (two buttons) is not enabled: no captures
+# confirm its keyMask values yet.
+SMART_REMOTER_BUTTON_COUNTS = {"YS3604-UC": 4}
+# keyMask is one bit per button, not a button number.
+SMART_REMOTER_KEY_MASKS = {1: 1, 2: 2, 4: 3, 8: 4}
+SMART_REMOTER_PRESS_TYPES = {"Press": "short_press", "LongPress": "long_press"}

@@ -1,0 +1,18 @@
+{
+  "code": "000000",
+  "data": {
+    "devices": [
+      {
+        "appEui": "REDACTED",
+        "deviceId": "SmartRemoter-1",
+        "name": "SmartRemoter-1",
+        "token": "REDACTED",
+        "type": "SmartRemoter"
+      }
+    ]
+  },
+  "desc": "Success",
+  "method": "Home.getDeviceList",
+  "msgid": 1796193673158,
+  "time": 1796193673158
+}

@@ -34,14 +34,23 @@ from .const import (
     DEVICE_DISCOVERY_INTERVAL,
     DOMAIN,
     EVENT_DATA_RECORD,
+    SMART_REMOTER_DEVICE_TYPES,
+    SMART_REMOTER_KEY_MASKS,
+    SMART_REMOTER_PRESS_EVENT,
+    SMART_REMOTER_PRESS_TYPES,
     UPDATE_INTERVAL,
 )
 
 _LOGGER = logging.getLogger(__name__)
 type DeviceRegistryListener = Callable[[list[Device], list[Device]], None]
+type ButtonPressListener = Callable[[int, str], None]
 TRANSIENT_DEVICE_UNREACHABLE = "000201"
 STALE_REPORT_AGE = timedelta(hours=12)
 MQTT_EVENT_MAX_DELAY = timedelta(minutes=30)
+# A press is an instruction, not a reading: a press that reaches Home Assistant
+# minutes late (a queued report flushed after a reconnect) must not run an
+# automation the user no longer expects.
+BUTTON_PRESS_MAX_DELAY = timedelta(minutes=1)
 SET_STATE_TRANSPORT_RETRY_DELAY = 2.0
 DEVICE_DISCOVERY_MIN_SPACING = timedelta(seconds=10)
 HUB_HEALTH_FAILURE_THRESHOLD = 2
@@ -231,6 +240,7 @@ class YoLocalCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         self._discovery_hinted: set[str] = set()
         self._state_refresh_task: asyncio.Task[None] | None = None
         self._device_registry_listeners: list[DeviceRegistryListener] = []
+        self._button_press_listeners: dict[str, list[ButtonPressListener]] = {}
         self._shutdown = False
         self._hub_health_failures = 0
         self._recent_mqtt_events: dict[str, float] = {}
@@ -624,6 +634,21 @@ class YoLocalCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         def unsubscribe() -> None:
             if listener in self._device_registry_listeners:
                 self._device_registry_listeners.remove(listener)
+
+        return unsubscribe
+
+    def register_button_press_listener(
+        self, device_id: str, listener: ButtonPressListener
+    ) -> Callable[[], None]:
+        """Subscribe to live button presses from one device."""
+        listeners = self._button_press_listeners.setdefault(device_id, [])
+        listeners.append(listener)
+
+        def unsubscribe() -> None:
+            if listener in listeners:
+                listeners.remove(listener)
+            if not listeners and self._button_press_listeners.get(device_id) is listeners:
+                self._button_press_listeners.pop(device_id)
 
         return unsubscribe
 
@@ -1147,6 +1172,52 @@ class YoLocalCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
                 device_id, "mqtt", "event", prior, normalized_event
             )
         self._update_device_state(device_id, merged)
+        if (
+            device.device_type in SMART_REMOTER_DEVICE_TYPES
+            and event.event == SMART_REMOTER_PRESS_EVENT
+        ):
+            self._dispatch_button_press(event)
+
+    def _dispatch_button_press(self, event: DeviceEvent) -> None:
+        """Announce a fob press from its live StatusChange event.
+
+        getState keeps returning the last press, so a press is only ever taken
+        from this event. Duplicate, replayed, and stale-report checks have
+        already run; a press that arrives late is still recorded as contact but
+        not announced.
+        """
+        press = event.data.get("event")
+        if not isinstance(press, dict):
+            return
+        key_mask = press.get("keyMask")
+        button = (
+            SMART_REMOTER_KEY_MASKS.get(key_mask)
+            if isinstance(key_mask, int) and not isinstance(key_mask, bool)
+            else None
+        )
+        press_type = SMART_REMOTER_PRESS_TYPES.get(press.get("type"))
+        if button is None or press_type is None:
+            _LOGGER.debug(
+                "Ignoring unrecognized button press from %s: keyMask=%r type=%r",
+                event.device_id,
+                key_mask,
+                press.get("type"),
+            )
+            return
+        sent_at = self._mqtt_event_timestamp(event)
+        if sent_at is not None:
+            delay = dt_util.utcnow() - sent_at
+            if delay > BUTTON_PRESS_MAX_DELAY:
+                _LOGGER.warning(
+                    "Ignoring button %s %s from %s: delivered %s after it was sent",
+                    button,
+                    press_type,
+                    event.device_id,
+                    delay,
+                )
+                return
+        for listener in list(self._button_press_listeners.get(event.device_id, ())):
+            listener(button, press_type)
 
     def _on_thsensor_data_record(self, event: DeviceEvent) -> None:
         """Apply recorded measurements without confusing sample and receipt times."""

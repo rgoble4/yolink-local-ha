@@ -42,6 +42,7 @@ For devices with a Battery entity, an offline device reports 0% so it appears in
 | Manipulator | Valve, Sensor | Open/closed control, battery | YS4909-UC
 | MotionSensor | Binary Sensor | Motion detected, battery | YS7804-UC
 | Outlet | Switch, Sensor | On/off state, power | YS6614-UC
+| SmartRemoter | Event | Button 1-4 short and long presses, battery | YS3604-UC
 | TempSensor | Sensor | Temperature, battery | YS8004-UC
 | THSensor | Sensor | Temperature, humidity, battery | YS8003-UC, YS8005-UC, YS8007-UC
 | TiltSensor | Binary Sensor | Open/closed state, battery | YS7706-UC
@@ -72,6 +73,8 @@ This bug would be best fixed by Yolink in their local API implementation, rather
 Outlet `Power` is derived from the local API `power` field, which reports deciwatts on the tested YS6614-UC smart plug. The local API `watt` field was observed to remain at `0` and is not exposed.
 
 GarageDoor controllers only pulse the opener's relay and report no door position, and the local API doesn't report which sensor is paired with them in the YoLink app. So the integration exposes a `Toggle` button: each press sends one `GarageDoor.toggle`, which is never retried, and a press while one is still being sent is ignored. A pulse can start, stop or reverse the door depending on the opener, so anything built on this button, such as a cover combined with a door sensor, has to make sure it never sends a second pulse before the sensor has reported the result of the first.
+
+SmartRemoter key fobs get one event entity per button (`Button 1` to `Button 4` on the YS3604-UC), each firing `short_press` or `long_press`. Use the entity as an automation trigger, with the event type as a condition. A press fires only from the fob's live `SmartRemoter.StatusChange` report: the hub's `getState` keeps returning the last press, so polling never fires one. A press that reaches Home Assistant more than a minute after the hub sent it is not fired, so a queued report flushed after a reconnect cannot run an automation late. The 2-button YS3614 is not enabled yet: no captures confirm its button values. How often an idle fob checks in has not been observed; if it only reports when pressed, a fob unused for 12 hours shows as unavailable until its next press.
 
 WaterMeterController meter and usage readings are shown in liters. Recent usage duration is shown in minutes.
 

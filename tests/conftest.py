@@ -384,6 +384,35 @@ def _install_homeassistant_stubs() -> None:
 
     button.ButtonEntity = ButtonEntity
 
+    event = ModuleType("homeassistant.components.event")
+
+    class EventEntity:
+        """Records triggered events and, like HA, rejects undeclared types."""
+
+        async def async_added_to_hass(self) -> None:
+            return None
+
+        def async_on_remove(self, func) -> None:
+            self.__dict__.setdefault("_on_remove", []).append(func)
+
+        def _trigger_event(self, event_type, event_attributes=None) -> None:
+            if event_type not in self._attr_event_types:
+                raise ValueError(f"Invalid event type {event_type}")
+            self.__dict__.setdefault("triggered_events", []).append(event_type)
+
+        def async_write_ha_state(self) -> None:
+            self.state_writes = getattr(self, "state_writes", 0) + 1
+
+        async def async_remove(self) -> None:
+            for func in self.__dict__.pop("_on_remove", []):
+                func()
+
+    class EventDeviceClass:
+        BUTTON = "button"
+
+    event.EventEntity = EventEntity
+    event.EventDeviceClass = EventDeviceClass
+
     valve = ModuleType("homeassistant.components.valve")
 
     class ValveEntity:
@@ -450,6 +479,7 @@ def _install_homeassistant_stubs() -> None:
     sys.modules["homeassistant.components.switch"] = switch
     sys.modules["homeassistant.components.valve"] = valve
     sys.modules["homeassistant.components.button"] = button
+    sys.modules["homeassistant.components.event"] = event
     sys.modules["homeassistant.const"] = const
 
 

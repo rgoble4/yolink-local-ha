@@ -1,0 +1,41 @@
+{
+  "capture_kind": "initial",
+  "captured_at": "2026-12-02T06:41:13.183981+00:00",
+  "device_id": "SmartRemoter-1",
+  "device_name": "SmartRemoter-1",
+  "display_type": "SmartRemoter",
+  "env_name": "YOLINK_FOB_SERIAL",
+  "raw_type": "SmartRemoter",
+  "request": {
+    "method": "SmartRemoter.getState",
+    "targetDevice": "SmartRemoter-1",
+    "token": "REDACTED"
+  },
+  "response": {
+    "code": "000000",
+    "data": {
+      "online": true,
+      "reportAt": "2026-12-02T06:35:10.316Z",
+      "state": {
+        "battery": 4,
+        "devTemperature": 23,
+        "event": {
+          "keyMask": 1,
+          "type": "Press"
+        },
+        "loraInfo": {
+          "devNetType": "A",
+          "gatewayId": "REDACTED",
+          "gateways": 1,
+          "location": "REDACTED",
+          "signal": -66
+        },
+        "version": "0430"
+      }
+    },
+    "desc": "Success",
+    "method": "SmartRemoter.getState",
+    "msgid": 1796193673179,
+    "time": 1796193673179
+  }
+}

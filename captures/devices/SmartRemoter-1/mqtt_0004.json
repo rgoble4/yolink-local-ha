@@ -1,0 +1,31 @@
+{
+  "captured_at": "2026-12-02T06:34:42.649962+00:00",
+  "device_id": "SmartRemoter-1",
+  "device_name": "SmartRemoter-1",
+  "display_type": "SmartRemoter",
+  "env_name": "YOLINK_FOB_SERIAL",
+  "mqtt_payload": {
+    "data": {
+      "battery": 4,
+      "devTemperature": 23,
+      "event": {
+        "keyMask": 2,
+        "type": "LongPress"
+      },
+      "loraInfo": {
+        "devNetType": "A",
+        "gatewayId": "REDACTED",
+        "gateways": 1,
+        "signal": -62
+      },
+      "version": "0430"
+    },
+    "deviceId": "SmartRemoter-1",
+    "event": "SmartRemoter.StatusChange",
+    "msgid": "1796193282643",
+    "time": 1796193282643
+  },
+  "raw_type": "SmartRemoter",
+  "sequence": 4,
+  "topic": "ylsubnet/REDACTED_NET_ID/SmartRemoter-1/report"
+}
